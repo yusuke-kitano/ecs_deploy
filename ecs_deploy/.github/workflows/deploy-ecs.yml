@@ -1,0 +1,31 @@
+name: Deploy ECS (envsubst + ecspresso)
+
+on:
+  workflow_dispatch:
+    inputs:
+      module:
+        required: true
+        type: choice
+        options: [module-a,module-b]
+      environment:
+        required: true
+        type: choice
+        options: [dev, prd]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -a
+          source ecs/${{ inputs.module }}/env/${{ inputs.environment }}.env
+          set +a
+      - run: |
+          cd ecs/${{ inputs.module }}
+          envsubst < ecspresso.yml.tmpl > ecspresso.yml
+      - run: |
+          cd ecs/${{ inputs.module }}
+          ecspresso deploy
+          --config ecspresso.yml \
+          --envfile env/${{ inputs.environment }}.env
